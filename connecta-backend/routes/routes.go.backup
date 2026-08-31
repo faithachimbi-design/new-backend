@@ -1,0 +1,161 @@
+package routes
+
+import (
+	"github.com/gin-gonic/gin"
+	"connecta-backend/config"
+	"connecta-backend/handler"
+	"connecta-backend/middleware"
+	"connecta-backend/websocket"
+)
+
+func Setup(cfg *config.Config, hub *websocket.Hub) *gin.Engine {
+	if cfg.App.Env == "production" {
+		gin.SetMode(gin.ReleaseMode)
+	}
+
+	r := gin.Default()
+
+	// Global middleware
+	r.Use(middleware.CORS())
+	r.Use(middleware.RateLimiter())
+
+	// Health check
+	r.GET("/ping", func(c *gin.Context) {
+		c.JSON(200, gin.H{
+			"message": "pong",
+			"status":  "Connecta Backend Running",
+			"version": "1.0.0",
+		})
+	})
+
+	// WebSocket
+	r.GET("/ws", handler.HandleWebSocket(hub))
+
+	// Auth routes
+	auth := r.Group("/api/auth")
+	{
+		auth.POST("/register", handler.Register)
+		auth.POST("/login", handler.Login)
+		auth.POST("/refresh", handler.RefreshToken)
+		auth.POST("/logout", handler.Logout)
+	}
+
+	// Protected routes
+	api := r.Group("/api")
+	api.Use(middleware.Auth())
+	{
+		// User routes
+		users := api.Group("/users")
+		{
+			users.GET("/me", handler.GetCurrentUser)
+			users.PUT("/me", handler.UpdateCurrentUser)
+			users.PUT("/me/password", handler.ChangePassword)
+			users.GET("/:id", handler.GetUserByID)
+			users.POST("/:id/follow", handler.FollowUser)
+			users.DELETE("/:id/follow", handler.UnfollowUser)
+			users.GET("/:id/followers", handler.GetUserFollowers)
+			users.GET("/:id/following", handler.GetUserFollowing)
+		}
+
+		// Post routes
+		posts := api.Group("/posts")
+		{
+			posts.POST("", handler.CreatePost)
+			posts.GET("", handler.GetPosts)
+			posts.GET("/:id", handler.GetPostByID)
+			posts.PUT("/:id", handler.UpdatePost)
+			posts.DELETE("/:id", handler.DeletePost)
+		}
+
+		// Feed routes
+		feed := api.Group("/feed")
+		{
+			feed.GET("", handler.GetFeed)
+		}
+
+		// Upload routes - ALL ImgBB
+		upload := api.Group("/upload")
+		{
+			upload.POST("/image", handler.UploadImage)                 // ImgBB
+			upload.POST("/avatar", handler.UploadAvatar)               // ImgBB
+			upload.POST("/image/temp", handler.UploadImageWithExpiration) // ImgBB with expiry
+			// Catbox uploads - Free, 200MB, all file types
+			upload.POST("/upload", handler.UploadAnyFile)
+			upload.POST("/catbox/file", handler.UploadFileCatbox)
+			upload.POST("/catbox/any", handler.UploadAnyFile)
+			upload.POST("/post/image", handler.UploadPostImageImgBB)   // ImgBB for posts
+		
+			// Upload any file to Catbox (free, 200MB)
+			upload.POST("/any", handler.UploadAnyFile)
+			upload.POST("/catbox/file", handler.UploadFileCatbox)
+			upload.POST("/catbox/any", handler.UploadAnyFile)
+		}
+
+		// Notification routes
+		notifications := api.Group("/notifications")
+		{
+			notifications.GET("", handler.GetNotifications)
+			notifications.GET("/unread-count", handler.GetUnreadCount)
+			notifications.PUT("/:id/read", handler.MarkNotificationAsRead)
+			notifications.PUT("/read-all", handler.MarkAllNotificationsAsRead)
+			notifications.DELETE("/:id", handler.DeleteNotification)
+		}
+
+		// Messenger routes
+		messenger := api.Group("/messenger")
+		{
+			messenger.GET("/conversations", handler.GetConversations)
+			messenger.POST("/conversations", handler.CreateConversation)
+			messenger.GET("/conversations/:id", handler.GetConversation)
+			messenger.DELETE("/conversations/:id", handler.DeleteConversation)
+			messenger.POST("/conversations/:id/members", handler.AddConversationMember)
+			messenger.DELETE("/conversations/:id/members/:user_id", handler.RemoveConversationMember)
+			messenger.GET("/conversations/:id/messages", handler.GetMessages)
+			messenger.POST("/conversations/:id/messages", handler.SendMessage)
+			messenger.PUT("/messages/:id/read", handler.MarkMessageAsRead)
+			messenger.DELETE("/messages/:id", handler.DeleteMessage)
+			messenger.POST("/conversations/:id/typing", handler.SetTypingIndicator)
+		}
+
+		// Search routes
+		search := api.Group("/search")
+		{
+			search.GET("/users", handler.SearchUsers)
+			search.GET("/posts", handler.SearchPosts)
+			search.GET("/products", handler.SearchProducts)
+			search.GET("/all", handler.SearchAll)
+		}
+
+		// Admin routes
+		admin := api.Group("/admin")
+		admin.Use(middleware.AdminAuth())
+		{
+			admin.GET("/users", handler.AdminGetUsers)
+			admin.PUT("/users/:id/suspend", handler.AdminSuspendUser)
+			admin.PUT("/users/:id/ban", handler.AdminBanUser)
+			admin.PUT("/users/:id/activate", handler.AdminActivateUser)
+			admin.GET("/posts", handler.AdminGetPosts)
+			admin.DELETE("/posts/:id", handler.AdminDeletePost)
+			admin.GET("/reports", handler.AdminGetReports)
+			admin.PUT("/reports/:id/resolve", handler.AdminResolveReport)
+			admin.GET("/stats", handler.AdminGetStats)
+			admin.GET("/health", handler.AdminHealthCheck)
+		}
+
+		// Seller routes
+		seller := api.Group("/seller")
+		seller.Use(middleware.SellerAuth())
+		{
+			seller.GET("/products", handler.SellerGetProducts)
+			seller.POST("/products", handler.SellerCreateProduct)
+			seller.PUT("/products/:id", handler.SellerUpdateProduct)
+			seller.DELETE("/products/:id", handler.SellerDeleteProduct)
+			seller.GET("/orders", handler.SellerGetOrders)
+			seller.PUT("/orders/:id/status", handler.SellerUpdateOrderStatus)
+			seller.GET("/dashboard", handler.SellerDashboard)
+			seller.GET("/analytics", handler.SellerAnalytics)
+		}
+	}
+
+	return r
+}

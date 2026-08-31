@@ -1,0 +1,12 @@
+# Apache rewrite rules to route all API calls through proxy.php
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+    
+    # Do not rewrite existing static files or uploads
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    
+    # Route everything else to proxy.php
+    RewriteRule ^(.*)$ proxy.php [QSA,L]
+</IfModule>
