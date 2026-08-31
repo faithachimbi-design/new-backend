@@ -1120,4 +1120,187 @@
 ```
 
 ---
+
+## 15. FRIEND & FRIENDSHIP MANAGEMENT (`/api/friends`)
+
+### 15.1 Send Friend Request (Add Friend)
+- **Method:** `POST`
+- **Endpoint:** `/api/friends/request/:user_id`
+- **Headers:** `Authorization: Bearer <token>`
+
+#### Sample Response (`200 OK`):
+```json
+{
+  "success": true,
+  "message": "Friend request sent successfully",
+  "data": {
+    "target_user_id": 2,
+    "target_name": "Alex Mwangi",
+    "status": "PENDING"
+  }
+}
+```
+
+---
+
+### 15.2 Accept Friend Request
+- **Method:** `POST`
+- **Endpoint:** `/api/friends/accept/:user_id`
+- **Headers:** `Authorization: Bearer <token>`
+
+#### Sample Response (`200 OK`):
+```json
+{
+  "success": true,
+  "message": "Friend request accepted successfully",
+  "data": {
+    "friend_user_id": 2,
+    "status": "ACCEPTED"
+  }
+}
+```
+
+---
+
+### 15.3 Decline Friend Request
+- **Method:** `POST`
+- **Endpoint:** `/api/friends/decline/:user_id`
+- **Headers:** `Authorization: Bearer <token>`
+
+#### Sample Response (`200 OK`):
+```json
+{
+  "success": true,
+  "message": "Friend request declined",
+  "data": {
+    "declined_user_id": 2
+  }
+}
+```
+
+---
+
+### 15.4 Cancel Sent Friend Request
+- **Method:** `DELETE`
+- **Endpoint:** `/api/friends/request/:user_id`
+- **Headers:** `Authorization: Bearer <token>`
+
+#### Sample Response (`200 OK`):
+```json
+{
+  "success": true,
+  "message": "Friend request cancelled",
+  "data": {
+    "cancelled_user_id": 2
+  }
+}
+```
+
+---
+
+### 15.5 Remove Friend (Unfriend)
+- **Method:** `DELETE`
+- **Endpoint:** `/api/friends/:user_id`
+- **Headers:** `Authorization: Bearer <token>`
+
+#### Sample Response (`200 OK`):
+```json
+{
+  "success": true,
+  "message": "Friend removed successfully",
+  "data": {
+    "removed_user_id": 2
+  }
+}
+```
+
+---
+
+### 15.6 Get My Friends List
+- **Method:** `GET`
+- **Endpoint:** `/api/friends?page=1&limit=20`
+- **Headers:** `Authorization: Bearer <token>`
+
+#### Sample Response (`200 OK`):
+```json
+{
+  "success": true,
+  "data": {
+    "friends": [
+      {
+        "id": 2,
+        "username": "alex",
+        "name": "Alex Mwangi",
+        "avatar_url": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400",
+        "bio": "Verified Merchant & Apple Reseller.",
+        "verification_status": "BLUE",
+        "friends_since": "2026-08-31T07:20:00Z"
+      }
+    ],
+    "pagination": {
+      "page": 1,
+      "limit": 20,
+      "total": 1
+    }
+  }
+}
+```
+
+---
+
+### 15.7 Get Pending Received Friend Requests
+- **Method:** `GET`
+- **Endpoint:** `/api/friends/requests/pending`
+- **Headers:** `Authorization: Bearer <token>`
+
+#### Sample Response (`200 OK`):
+```json
+{
+  "success": true,
+  "data": {
+    "pending_requests": [
+      {
+        "id": 14,
+        "status": "PENDING",
+        "created_at": "2026-08-31T07:15:00Z",
+        "sender": {
+          "id": 3,
+          "username": "sarah",
+          "name": "Sarah Jenkins",
+          "avatar_url": "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=400",
+          "bio": "Creative photographer",
+          "verification_status": "NONE"
+        }
+      }
+    ],
+    "total": 1
+  }
+}
+```
+
+---
+
+### 15.8 Check Friendship Status With a User
+- **Method:** `GET`
+- **Endpoint:** `/api/friends/status/:user_id`
+- **Headers:** `Authorization: Bearer <token>`
+
+#### Status Values:
+- `NONE` — No relationship (Show "Add Friend" button)
+- `PENDING_SENT` — You sent a request (Show "Cancel Request" / "Requested")
+- `PENDING_RECEIVED` — They sent you a request (Show "Accept" / "Decline" buttons)
+- `FRIENDS` — Already friends (Show "Friends" / "Message" / "Unfriend")
+- `SELF` — Viewing your own profile
+
+#### Sample Response (`200 OK`):
+```json
+{
+  "success": true,
+  "data": {
+    "status": "NONE"
+  }
+}
+```
+
+---
 *End of Connecta API Reference Documentation.*

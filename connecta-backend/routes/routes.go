@@ -76,6 +76,20 @@ func Setup(cfg *config.Config, hub *websocket.Hub) *gin.Engine {
 			users.DELETE("/:id/follow", handler.UnfollowUser)
 			users.GET("/:id/followers", handler.GetUserFollowers)
 			users.GET("/:id/following", handler.GetUserFollowing)
+			users.GET("/:id/friends", handler.GetUserFriends)
+		}
+
+		// Friend & Friendship routes
+		friends := api.Group("/friends")
+		{
+			friends.GET("", handler.GetMyFriends)
+			friends.GET("/requests/pending", handler.GetPendingFriendRequests)
+			friends.GET("/status/:user_id", handler.GetFriendshipStatus)
+			friends.POST("/request/:user_id", handler.SendFriendRequest)
+			friends.POST("/accept/:user_id", handler.AcceptFriendRequest)
+			friends.POST("/decline/:user_id", handler.DeclineFriendRequest)
+			friends.DELETE("/request/:user_id", handler.CancelFriendRequest)
+			friends.DELETE("/:user_id", handler.RemoveFriend)
 		}
 
 		// Post routes
